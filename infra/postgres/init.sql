@@ -1,0 +1,2 @@
+CREATE DATABASE ffs_dwh;
+CREATE DATABASE airflow_meta;
