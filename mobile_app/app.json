@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Finance Forecast",
+    "slug": "ffs-investor",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": { "bundleIdentifier": "local.ffs.investor" },
+    "android": { "package": "local.ffs.investor" },
+    "plugins": ["expo-secure-store"]
+  }
+}
