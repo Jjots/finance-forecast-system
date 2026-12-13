@@ -1,0 +1,334 @@
+name: ffs-demo
+
+x-backend-env: &backend-env
+  MAIN_DSN: postgresql+asyncpg://ffs:ffs@db:5432/ffs_main
+  DWH_DSN: postgresql+asyncpg://ffs:ffs@dwh:5432/ffs_dwh
+  ML_URL: http://ml:8001
+  JWT_SECRET: ${JWT_SECRET:?Укажите JWT_SECRET в .env}
+  SERVICE_TOKEN: ${SERVICE_TOKEN:?Укажите SERVICE_TOKEN в .env}
+  DEMO_PASSWORD: ${DEMO_PASSWORD:?Укажите DEMO_PASSWORD в .env}
+  ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@ffs.local}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Укажите ADMIN_PASSWORD в .env}
+  SCHEDULER_PASSWORD: ${SCHEDULER_PASSWORD:-}
+  RABBITMQ_USER: ${RABBITMQ_USER:-ffs}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Укажите RABBITMQ_PASSWORD}
+  COOKIE_SECURE: "false"
+  DATA_MODE: ${DATA_MODE:-demo}
+  MOEX_CA_FILE: ${MOEX_CA_FILE:-}
+  RFSD_REVISION: ${RFSD_REVISION:-}
+
+services:
+  queue:
+    image: rabbitmq:4.2-alpine
+    hostname: queue
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-ffs}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Укажите RABBITMQ_PASSWORD}
+    volumes:
+      - rabbit:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  worker:
+    build: ./ml_service
+    command: ["python", "-m", "app.worker"]
+    restart: unless-stopped
+    environment:
+      DATA_MODE: ${DATA_MODE:-demo}
+      DWH_DSN: postgresql://ffs:ffs@dwh:5432/ffs_dwh
+      SERVICE_TOKEN: ${SERVICE_TOKEN}
+      RABBITMQ_USER: ${RABBITMQ_USER:-ffs}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      OPENBLAS_NUM_THREADS: "2"
+    volumes:
+      - models:/models
+    depends_on:
+      backend:
+        condition: service_healthy
+      queue:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from pathlib import Path; assert Path('/tmp/worker-ready').exists()"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  db:
+    image: postgres:16-alpine
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=test ! -f /wal/%f && cp %p /wal/%f
+      - -c
+      - archive_timeout=${WAL_ARCHIVE_TIMEOUT:-60}
+      - -c
+      - max_wal_senders=5
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+    environment:
+      POSTGRES_USER: ffs
+      POSTGRES_PASSWORD: ffs
+      POSTGRES_DB: ffs_main
+    volumes:
+      - pg:/var/lib/postgresql/data
+      - wal-db:/wal
+      - ./infra/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-dwh.sql:ro
+    depends_on:
+      backup-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ffs -d ffs_dwh"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  dwh:
+    image: timescale/timescaledb:2.24.0-pg16
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=test ! -f /wal/%f && cp %p /wal/%f
+      - -c
+      - archive_timeout=${WAL_ARCHIVE_TIMEOUT:-60}
+      - -c
+      - max_wal_senders=5
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+    environment:
+      POSTGRES_USER: ffs
+      POSTGRES_PASSWORD: ffs
+      POSTGRES_DB: ffs_dwh
+    volumes:
+      - dwh:/var/lib/postgresql/data
+      - wal-dwh:/wal
+      - ./infra/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    depends_on:
+      backup-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ffs -d ffs_dwh"]
+      interval: 3s
+      timeout: 2s
+      retries: 30
+
+  dwh-bootstrap:
+    image: postgres:16-alpine
+    entrypoint: ["/bin/sh", "/bootstrap.sh"]
+    environment:
+      PGPASSWORD: ffs
+    volumes:
+      - ./infra/postgres/migrate-dwh.sh:/bootstrap.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      dwh:
+        condition: service_healthy
+
+  ml:
+    build: ./ml_service
+    environment:
+      DWH_DSN: postgresql://ffs:ffs@dwh:5432/ffs_dwh
+      SERVICE_TOKEN: ${SERVICE_TOKEN:?Укажите SERVICE_TOKEN в .env}
+      OPENBLAS_NUM_THREADS: "2"
+      DATA_MODE: ${DATA_MODE:-demo}
+    depends_on:
+      dwh-bootstrap:
+        condition: service_completed_successfully
+    volumes:
+      - models:/models
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  demo:
+    build: ./backend
+    image: ffs-demo-backend
+    environment: *backend-env
+    command: ["python", "-m", "app.seed"]
+    volumes:
+      - ./infra/certs:/source-certs:ro
+    depends_on:
+      ml:
+        condition: service_healthy
+
+  backend:
+    image: ffs-demo-backend
+    pull_policy: never
+    environment: *backend-env
+    volumes:
+      - ./infra/certs:/source-certs:ro
+    depends_on:
+      demo:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: ./web_app
+    ports:
+      - "127.0.0.1:${FFS_WEB_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  airflow-init:
+    profiles: ["scheduler"]
+    build: ./scheduler
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - test -n "$$FFS_SCHEDULER_PASSWORD" && airflow db migrate && { airflow users list -o json | python -c 'import json,sys; sys.exit(not any(u["username"] == "admin" for u in json.load(sys.stdin)))' || airflow users create --role Admin --username admin --firstname FFS --lastname Admin
+        --email admin@ffs.local --password "$$AIRFLOW_ADMIN_PASSWORD"; }
+    environment: &airflow-env
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://ffs:ffs@db:5432/airflow_meta
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: Europe/Moscow
+      AIRFLOW__WEBSERVER__SECRET_KEY: ${JWT_SECRET}
+      AIRFLOW_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      FFS_API_URL: http://backend:8000
+      FFS_DATA_MODE: ${DATA_MODE:-demo}
+      FFS_SCHEDULER_EMAIL: ${SCHEDULER_EMAIL:-scheduler@ffs.local}
+      FFS_SCHEDULER_PASSWORD: ${SCHEDULER_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+
+  airflow-scheduler:
+    profiles: ["scheduler"]
+    build: ./scheduler
+    command: ["scheduler"]
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --hostname \"$$HOSTNAME\""]
+      interval: 30s
+      timeout: 20s
+      retries: 4
+      start_period: 30s
+    restart: unless-stopped
+    environment: *airflow-env
+    volumes:
+      - airflow-logs:/opt/airflow/logs
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-web:
+    profiles: ["scheduler"]
+    build: ./scheduler
+    command: ["webserver"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 4
+      start_period: 30s
+    restart: unless-stopped
+    environment: *airflow-env
+    volumes:
+      - airflow-logs:/opt/airflow/logs
+    ports:
+      - "127.0.0.1:${AIRFLOW_PORT:-8088}:8080"
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  # --- Резервное копирование и репликация (docs/BACKUP.md) ---
+  backup-init:
+    image: postgres:16-alpine
+    user: root
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["chown -R postgres:postgres /wal-db /wal-dwh /backups"]
+    volumes:
+      - wal-db:/wal-db
+      - wal-dwh:/wal-dwh
+      - backups:/backups
+
+  backup:
+    image: postgres:16-alpine
+    user: postgres
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/backup/backup-loop.sh"]
+    environment:
+      PGPASSWORD: ffs
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+      MODELS_INTERVAL_MIN: ${MODELS_INTERVAL_MIN:-5}
+    volumes:
+      - ./infra/backup:/backup:ro
+      - backups:/backups
+      - wal-db:/wal-db
+      - wal-dwh:/wal-dwh
+      - models:/models:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      dwh:
+        condition: service_healthy
+
+  restore:
+    profiles: ["restore"]
+    image: postgres:16-alpine
+    user: postgres
+    entrypoint: ["/bin/sh", "/backup/restore.sh"]
+    volumes:
+      - ./infra/backup:/backup:ro
+      - backups:/backups:ro
+      - wal-db:/wal-db:ro
+      - wal-dwh:/wal-dwh:ro
+      - pg:/data/db
+      - dwh:/data/dwh
+      - models:/models
+
+  db-replica:
+    profiles: ["replica"]
+    image: postgres:16-alpine
+    user: postgres
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["[ -s \"$$PGDATA/PG_VERSION\" ] || pg_basebackup -h db -U ffs -D \"$$PGDATA\" -R -X stream -c fast; chmod 700 \"$$PGDATA\"; exec postgres -c hot_standby=on"]
+    environment: {PGPASSWORD: ffs, PGDATA: /var/lib/postgresql/data}
+    volumes:
+      - pg-replica:/var/lib/postgresql/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  dwh-replica:
+    profiles: ["replica"]
+    image: timescale/timescaledb:2.24.0-pg16
+    user: postgres
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["[ -s \"$$PGDATA/PG_VERSION\" ] || pg_basebackup -h dwh -U ffs -D \"$$PGDATA\" -R -X stream -c fast; chmod 700 \"$$PGDATA\"; exec postgres -c hot_standby=on"]
+    environment: {PGPASSWORD: ffs, PGDATA: /var/lib/postgresql/data}
+    volumes:
+      - dwh-replica:/var/lib/postgresql/data
+    depends_on:
+      dwh:
+        condition: service_healthy
+
+volumes:
+  airflow-logs:
+  wal-db:
+  wal-dwh:
+  backups:
+  pg-replica:
+  dwh-replica:
+  rabbit:
+  pg:
+  dwh:
+  models:
