@@ -24,3 +24,6 @@
 ## Управление работой
 Задачи ведём в GitHub Issues; при создании GitHub Project добавим поля `Status`, `Assignee`, `Priority`, `Story Points` и `Iteration`.
 
+## Запуск приложения
+
+- [Локальный запуск и структура проекта](docs/LOCAL_RUN.md)
