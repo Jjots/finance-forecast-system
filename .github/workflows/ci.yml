@@ -1,0 +1,36 @@
+name: Checks
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  backend-ml:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r backend/requirements.txt -r ml_service/requirements.txt pytest
+      - name: Backend tests
+        working-directory: backend
+        env:
+          JWT_SECRET: public-ci-placeholder-no-deployment-access
+        run: python -m pytest -q tests/test_model_gate.py tests/test_sources.py
+      - name: ML tests
+        working-directory: ml_service
+        run: python -m pytest -q
+      - name: Scheduler API client tests
+        env:
+          PYTHONPATH: scheduler
+        run: python -m pytest -q scheduler/tests/test_client.py
+  clients:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - working-directory: web_app
+        run: npm ci && npm run build
+      - working-directory: mobile_app
+        run: npm ci && npm run check
