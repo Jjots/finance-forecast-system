@@ -1,13 +1,14 @@
 import time
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 
 from fastapi import APIRouter, Cookie, Depends, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from starlette.concurrency import run_in_threadpool
 
 from .. import config
 from ..errors import ApiError
 from ..infra import db
-from ..security import current_user, new_session, token_hash, verify_password
+from ..security import hasher, current_user, new_session, token_hash, verify_password
 
 router = APIRouter(prefix="/auth", tags=["Аутентификация"])
 _attempts: dict[str, list[float]] = defaultdict(list)
@@ -16,6 +17,42 @@ _attempts: dict[str, list[float]] = defaultdict(list)
 class Login(BaseModel):
     email: str = Field(max_length=200)
     password: str = Field(max_length=200)
+
+
+class Registration(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=200)
+    password: str = Field(min_length=8, max_length=200)
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value):
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+_registration_attempts: OrderedDict[str, list[float]] = OrderedDict()
+
+
+@router.post("/register", status_code=201)
+async def register(body: Registration, request: Request):
+    key = request.headers.get("x-real-ip") or (request.client.host if request.client else "unknown")
+    now = time.monotonic()
+    recent = [attempt for attempt in _registration_attempts.get(key, ()) if now - attempt < 60]
+    if len(recent) >= 5:
+        raise ApiError(429, "TOO_MANY_ATTEMPTS", "Слишком много попыток регистрации. Повторите через минуту")
+    _registration_attempts[key] = [*recent, now]
+    _registration_attempts.move_to_end(key)
+    if len(_registration_attempts) > 4096:
+        _registration_attempts.popitem(last=False)
+
+    hashed = await run_in_threadpool(hasher.hash, body.password)
+    user = await db.one(db.main, """INSERT INTO users(email,password_hash,role_code)
+        VALUES(:email,:password,'investor') ON CONFLICT DO NOTHING RETURNING user_id""",
+                        email=body.email, password=hashed)
+    if user is None:
+        raise ApiError(409, "EMAIL_EXISTS", "Этот email уже зарегистрирован")
+    return {"status": "registered"}
 
 
 class MobileRefresh(BaseModel):

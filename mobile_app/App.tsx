@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { api, Company, Comparison, Forecast, ForecastRecord, isFreshForecast, Published, refreshDataMode, RequestError, restoreSession,
-  SavedForecast, savedForecasts, saveForecast, Session, signIn, signOut } from "./client";
+  SavedForecast, savedForecasts, saveForecast, Session, registerInvestor, signIn, signOut } from "./client";
 
 const BLUE = "#4269e1";
 const INK = "#182230";
@@ -30,26 +30,41 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 function Login({ onSession }: { onSession: (s: Session) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [registering, setRegistering] = useState(false);
+  const [registered, setRegistered] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit() {
     setBusy(true);
     setError("");
-    try { onSession(await signIn(email.trim(), password)); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : "Не удалось войти"); }
+    try {
+      if (registering) {
+        await registerInvestor(email.trim(), password);
+        setRegistering(false);
+        setRegistered(true);
+        setPassword("");
+      } else {
+        onSession(await signIn(email.trim(), password));
+      }
+    } catch (failure) { setError(failure instanceof Error ? failure.message : "Не удалось выполнить запрос"); }
     finally { setBusy(false); }
   }
   return <View style={s.login}>
     <Card title="Finance Forecast">
-      <Text style={s.muted}>Вход инвестора</Text>
+      <Text style={s.muted}>{registering ? "Регистрация инвестора" : "Вход инвестора"}</Text>
       <TextInput accessibilityLabel="Email" autoCapitalize="none" autoComplete="email" keyboardType="email-address"
         placeholder="Email" style={s.input} value={email} onChangeText={setEmail} />
-      <TextInput accessibilityLabel="Пароль" autoComplete="current-password" secureTextEntry={!showPassword}
+      <TextInput accessibilityLabel="Пароль" autoComplete={registering ? "new-password" : "current-password"} secureTextEntry={!showPassword}
         placeholder="Пароль" style={s.input} value={password} onChangeText={setPassword} />
       <Button label={showPassword ? "Скрыть пароль" : "Показать пароль"} onPress={() => setShowPassword(value => !value)} />
       {error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
-      <Button label={busy ? "Вход…" : "Войти"} primary disabled={busy || !email || !password} onPress={submit} />
+      {registering && <Text style={s.muted}>Пароль от 8 символов.</Text>}
+      {registered && <Text style={s.muted}>Аккаунт создан. Войдите с новым паролем.</Text>}
+      <Button label={registering ? "Зарегистрироваться" : "Войти"} primary
+        disabled={busy || !email || password.length < (registering ? 8 : 1)} onPress={submit} />
+      <Button label={registering ? "Вернуться ко входу" : "Создать аккаунт инвестора"} disabled={busy}
+        onPress={() => { setRegistering(!registering); setRegistered(false); setError(""); setPassword(""); setShowPassword(false); }} />
     </Card>
   </View>;
 }

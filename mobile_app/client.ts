@@ -76,6 +76,10 @@ export async function restoreSession(): Promise<Session | null> {
   return current;
 }
 
+export async function registerInvestor(email: string, password: string) {
+  await request("/auth/register", undefined, "POST", { email, password });
+}
+
 export async function signIn(email: string, password: string) {
   const value = await request<Session>("/auth/mobile/login", undefined, "POST", { email, password });
   await saveSession(value);
