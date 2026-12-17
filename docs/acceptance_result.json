@@ -1,0 +1,657 @@
+{
+  "base_url": "http://127.0.0.1:8000/api/v1",
+  "started": "2026-12-17 11:32:31",
+  "cpu_cores_client_host": 2,
+  "P01": {
+    "чтение (смесь из 6 запросов)": {
+      "n": 500,
+      "errors": 0,
+      "p50": 0.176,
+      "p95": 0.309,
+      "max": 0.35
+    },
+    "расчёт прогноза (одна и та же компания, 50 одновременно)": {
+      "n": 150,
+      "errors": 0,
+      "p50": 0.422,
+      "p95": 0.54,
+      "max": 0.569
+    },
+    "50 разных расчётов без кеша (первый прогон)": {
+      "n": 50,
+      "errors": 0,
+      "p50": 3.648,
+      "p95": 6.55,
+      "max": 6.581,
+      "комбинаций": 50
+    }
+  },
+  "P02": [
+    {
+      "company_id": 8,
+      "seconds": 0.04,
+      "ok": true,
+      "from_cache": true
+    },
+    {
+      "company_id": 2,
+      "seconds": 0.04,
+      "ok": true,
+      "from_cache": true
+    },
+    {
+      "company_id": 4,
+      "seconds": 0.03,
+      "ok": true,
+      "from_cache": true
+    },
+    {
+      "company_id": 6,
+      "seconds": 0.03,
+      "ok": true,
+      "from_cache": true
+    },
+    {
+      "company_id": 5,
+      "seconds": 0.03,
+      "ok": true,
+      "from_cache": true
+    }
+  ],
+  "P03": {
+    "active_models": 64,
+    "rejected_versions": 0,
+    "by_horizon": {
+      "1": {
+        "моделей": 64,
+        "с MAPE": 64,
+        "среднее MAPE, %": 3.8,
+        "медиана, %": 3.37,
+        "максимум, %": 10.14,
+        "доля <= 15%": 1.0
+      }
+    },
+    "models": [
+      {
+        "company": "Агро 02",
+        "metric": "assets",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 3.9756086207318098,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Агро 02",
+        "metric": "assets",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 4.357054649901204,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Агро 02",
+        "metric": "cash_flow",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 4.6973426380899115,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Агро 02",
+        "metric": "cash_flow",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 5.5024038780255715,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Агро 02",
+        "metric": "net_profit",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 4.230082649661367,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Агро 02",
+        "metric": "net_profit",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 5.197782013590131,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Агро 02",
+        "metric": "revenue",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 4.920656013901956,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Агро 02",
+        "metric": "revenue",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 4.8668103089563965,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Газпром",
+        "metric": "assets",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 5.265913639866484,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Газпром",
+        "metric": "assets",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 7.035545184287166,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Газпром",
+        "metric": "cash_flow",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 5.128633688680102,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Газпром",
+        "metric": "cash_flow",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 4.225116225184447,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Газпром",
+        "metric": "net_profit",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 5.062105308495727,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Газпром",
+        "metric": "net_profit",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 5.905392796106108,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Газпром",
+        "metric": "revenue",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 3.934889463304805,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Газпром",
+        "metric": "revenue",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 4.3513028506040445,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Лукойл",
+        "metric": "assets",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 3.0265989147829884,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Лукойл",
+        "metric": "assets",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 4.022678695137528,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Лукойл",
+        "metric": "cash_flow",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 2.2043394364708964,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Лукойл",
+        "metric": "cash_flow",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 2.676545547040882,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Лукойл",
+        "metric": "net_profit",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 3.175076896162855,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Лукойл",
+        "metric": "net_profit",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 2.6595626676494857,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Лукойл",
+        "metric": "revenue",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 4.101410796045586,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Лукойл",
+        "metric": "revenue",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 4.576015253489248,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "МТС",
+        "metric": "assets",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 3.513762392774409,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "МТС",
+        "metric": "assets",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 3.402245957561878,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "МТС",
+        "metric": "cash_flow",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 1.7455426668794602,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "МТС",
+        "metric": "cash_flow",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 2.123572183087344,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "МТС",
+        "metric": "net_profit",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 1.3183206145443134,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "МТС",
+        "metric": "net_profit",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 2.704016561694261,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "МТС",
+        "metric": "revenue",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 1.7418884389949287,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "МТС",
+        "metric": "revenue",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 2.832495397247629,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Норникель",
+        "metric": "assets",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 6.936687004491356,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Норникель",
+        "metric": "assets",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 6.340827445385829,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Норникель",
+        "metric": "cash_flow",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 5.825606063442833,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Норникель",
+        "metric": "cash_flow",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 8.175673398280821,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Норникель",
+        "metric": "net_profit",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 9.166538811583662,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Норникель",
+        "metric": "net_profit",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 10.143378505641357,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Норникель",
+        "metric": "revenue",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 8.446061206415639,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Норникель",
+        "metric": "revenue",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 8.679206262823511,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Ритейл 01",
+        "metric": "assets",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 1.6619748005864496,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Ритейл 01",
+        "metric": "assets",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 1.7975487983218783,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Ритейл 01",
+        "metric": "cash_flow",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 2.0839016675969666,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Ритейл 01",
+        "metric": "cash_flow",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 3.4104962301949113,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Ритейл 01",
+        "metric": "net_profit",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 1.6215104100006608,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Ритейл 01",
+        "metric": "net_profit",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 2.646795779846391,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Ритейл 01",
+        "metric": "revenue",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 1.4177166555982683,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Ритейл 01",
+        "metric": "revenue",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 3.3352982454988105,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Сбербанк",
+        "metric": "assets",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 2.445590682888082,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Сбербанк",
+        "metric": "assets",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 2.4075067284469935,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Сбербанк",
+        "metric": "cash_flow",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 1.2193817896843187,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Сбербанк",
+        "metric": "cash_flow",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 2.0382868515331514,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Сбербанк",
+        "metric": "net_profit",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 1.8106677150784518,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Сбербанк",
+        "metric": "net_profit",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 1.7858318704752116,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Сбербанк",
+        "metric": "revenue",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 1.7423701687612587,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Сбербанк",
+        "metric": "revenue",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 1.8886571369247567,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Яндекс",
+        "metric": "assets",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 3.1725973255358566,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Яндекс",
+        "metric": "assets",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 2.7984128659038694,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Яндекс",
+        "metric": "cash_flow",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 3.4011118379570764,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Яндекс",
+        "metric": "cash_flow",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 3.869117753138667,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Яндекс",
+        "metric": "net_profit",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 1.9552355375979733,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Яндекс",
+        "metric": "net_profit",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 2.196670997677764,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Яндекс",
+        "metric": "revenue",
+        "algorithm": "ARIMA",
+        "version": 1,
+        "mape_step1": 1.8709134566892043,
+        "n_test": 36,
+        "horizons": {}
+      },
+      {
+        "company": "Яндекс",
+        "metric": "revenue",
+        "algorithm": "XGBoost",
+        "version": 1,
+        "mape_step1": 2.6611192707027396,
+        "n_test": 36,
+        "horizons": {}
+      }
+    ]
+  },
+  "verdict": {
+    "P01": false,
+    "P02": true
+  }
+}

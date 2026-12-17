@@ -1,0 +1,68 @@
+# Node.js
+node_modules/
+npm-debug.log
+yarn-error.log
+# сборка
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+#тестовые файлы
+report.pdf
+report.xlsx
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.crt
+*.key
+*.p12
+*.pfx
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Web and mobile dependencies and builds
+node_modules/
+dist/
+.expo/
+.expo-shared/
+*.apk
+*.aab
+*.ipa
+
+# Local runtime data
+.local-models/
+*.joblib
+/airflow.cfg
+/airflow.db
+/scheduler/airflow.cfg
+/scheduler/airflow.db
+/scheduler/logs/
+/backups/
+/wal-db/
+/wal-dwh/
+*.log
+
+# Packaging and OS files
+*.tar.gz
+*.tgz
+.DS_Store
+Thumbs.db
