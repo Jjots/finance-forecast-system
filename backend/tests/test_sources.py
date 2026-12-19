@@ -24,10 +24,13 @@ def test_cbr_formats_keep_observation_grain_and_allow_empty_periods():
     assert all(number(value) is None for value in ("NaN", "Infinity", "?", None))
 
 
-def test_rfsd_selects_and_normalizes_parquet_over_ranges():
+@pytest.mark.parametrize("groups", [1, 30])
+def test_rfsd_selects_and_normalizes_parquet_over_ranges(groups):
     sink = pa.BufferOutputStream()
-    pq.write_table(pa.table({"inn": ["7736050003", "7736050003", "7708004767"], "filed": [1., 1., 1.], "imputed": [0., 1., 0.],
-                            "line_2110": [450., 999., None], "line_2400": [-21., 999., 15.]}), sink)
+    pq.write_table(pa.table({"inn": ["7736050003", "7736050003", "7708004767"] * groups,
+                            "filed": [1., 1., 1.] * groups, "imputed": [0., 1., 0.] * groups,
+                            "line_2110": [450., 999., None] * groups, "line_2400": [-21., 999., 15.] * groups}),
+                   sink, row_group_size=3)
     payload = sink.getvalue().to_pybytes()
 
     def respond(req):

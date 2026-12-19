@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
+from .. import config
 from ..infra import db
 from . import cbr, moex, rfsd
 
@@ -66,13 +67,24 @@ async def batch(source: str):
     return job
 
 
+async def discover_live_companies() -> int:
+    issuers = await asyncio.to_thread(moex.discover_issuers)
+    async with db.main.begin() as wrapped:
+        conn = (await wrapped.get_raw_connection()).driver_connection
+        await conn.executemany("""INSERT INTO companies(company_id,inn,company_name,ticker,industry,live_eligible)
+            VALUES ($1,$2,$3,$4,'Не указана',true)
+            ON CONFLICT(inn) DO UPDATE SET live_eligible=true,
+            ticker=coalesce(companies.ticker, excluded.ticker)""",
+            [(10_000_000_000 + int(row["inn"]), row["inn"], row["company_name"], row["ticker"]) for row in issuers])
+    return len(issuers)
+
+
 async def run(source: str, job, start: date, end: date, full: bool = False):
     code = SOURCES[source]
     changed = 0
     details: dict = {"from": str(start), "to": str(end)}
     error = None
     try:
-        companies = await db.rows(db.main, "SELECT company_id,inn,ticker FROM companies WHERE live_eligible ORDER BY company_id")
         async with db.dwh.connect() as wrapped:
             conn = (await wrapped.get_raw_connection()).driver_connection
             # Session lock prevents overlapping CLI and admin runs for the same source.
@@ -80,6 +92,10 @@ async def run(source: str, job, start: date, end: date, full: bool = False):
                 raise ValueError("Загрузка этого источника уже выполняется")
             try:
                 await conn.execute("INSERT INTO sources VALUES($1) ON CONFLICT DO NOTHING", code)
+                if source == "rfsd" and config.IS_LIVE:
+                    details["discovered_issuers"] = await discover_live_companies()
+                companies = await db.rows(db.main, """SELECT company_id,inn,ticker FROM companies
+                    WHERE live_eligible ORDER BY company_id""")
                 if source == "rfsd":
                     with httpx.Client(timeout=60, follow_redirects=True) as client:
                         revision, parts = await asyncio.to_thread(rfsd.files, client, start, end)
