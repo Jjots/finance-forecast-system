@@ -189,14 +189,15 @@ async def history(company_id: int | None = None, user=Depends(require("forecasts
 
 @router.get("/feed")
 async def feed(user=Depends(require("forecasts.read"))):
-    return await db.rows(db.main, """SELECT DISTINCT ON (m.company_id)
-        f.forecast_id, f.created_at, m.company_id, c.company_name, c.industry, c.ticker, (m.step_unit='month') AS is_demo, v.mape::float,
+    return await db.rows(db.main, """SELECT DISTINCT ON (m.company_id, m.metric_code)
+        f.forecast_id, f.created_at, m.company_id, m.metric_code, c.company_name, c.industry, c.ticker, (m.step_unit='month') AS is_demo, v.mape::float,
         (SELECT CASE WHEN m.step_unit='year' THEN (array_agg(p.value ORDER BY p.target_date))[1]
+                     WHEN m.metric_code IN ('assets','equity') THEN (array_agg(p.value ORDER BY p.target_date DESC))[1]
                      ELSE sum(p.value) END::float FROM forecast_points p WHERE p.forecast_id=f.forecast_id) AS forecast_year
         FROM forecasts f JOIN models m USING(model_id) JOIN companies c USING(company_id)
         JOIN model_versions v USING(model_id, version_no)
-        WHERE f.status='approved' AND f.horizon='year' AND m.metric_code='revenue' AND m.step_unit=:step
-        ORDER BY m.company_id, f.created_at DESC, f.forecast_id DESC""", step=config.MODEL_STEP)
+        WHERE f.status='approved' AND f.horizon='year' AND m.step_unit=:step
+        ORDER BY m.company_id, m.metric_code, f.created_at DESC, f.forecast_id DESC""", step=config.MODEL_STEP)
 
 
 @router.get("/forecasts/{forecast_id}")

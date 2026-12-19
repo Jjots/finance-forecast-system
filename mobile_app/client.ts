@@ -11,7 +11,7 @@ const MAX_AGE = 30 * 60_000;
 
 export type Session = { access_token: string; refresh_token: string; email: string; user_id: number; data_mode?: "demo" | "live" };
 export type Company = { company_id: number; company_name: string; ticker: string | null; inn: string; industry: string; risk: string; revenue: number | null; net_profit: number | null };
-export type Published = { forecast_id: number; company_id: number; company_name: string; ticker: string | null; industry: string; forecast_year: number };
+export type Published = { forecast_id: number; company_id: number; company_name: string; ticker: string | null; industry: string; metric_code?: string; forecast_year: number };
 export type ForecastRecord = { forecast_id: number; horizon: string; algorithm: string; metric_code: string };
 export type Forecast = ForecastRecord & {
   company_name: string;

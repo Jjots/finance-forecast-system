@@ -1,3 +1,4 @@
+from collections import defaultdict
 from datetime import date, datetime
 from typing import Literal
 from zoneinfo import ZoneInfo
@@ -9,7 +10,7 @@ from .. import config
 from ..errors import ApiError
 from ..infra import db
 from ..security import require
-from .analytics import risk_of
+from .analytics import category, risk_of, volatility
 
 router = APIRouter(tags=["Компании"])
 read = require("companies.read")
@@ -62,12 +63,26 @@ async def companies(q: str = "", inn: str = "", industry: str = "", page: int = 
     total = (await db.one(db.main, f"SELECT count(*) n FROM companies {where}", **p))["n"]
     items = await db.rows(db.main, f"SELECT * FROM companies {where} ORDER BY {order}, company_id LIMIT :l OFFSET :o",
                           **p, l=size, o=(page - 1) * size)
+    histories = defaultdict(list)
+    if items:
+        for point in await db.rows(db.dwh, f"""SELECT company_id, metric_code, observed_on, value
+            FROM {config.FINANCIAL_VIEW}
+            WHERE company_id=ANY(:ids) AND metric_code IN ('revenue', 'net_profit')
+            ORDER BY observed_on DESC""", ids=[c["company_id"] for c in items]):
+            histories[point["company_id"], point["metric_code"]].append(point)
+    periods = 1 if config.IS_LIVE else 12
     for c in items:
+        cid = c["company_id"]
         if config.IS_LIVE:
-            c["forecast_options"] = options[c["company_id"]]
-        c["revenue"] = await latest_year(c["company_id"], "revenue")
-        c["net_profit"] = await latest_year(c["company_id"], "net_profit")
-        c["risk"] = (await risk_of(c["company_id"], "revenue"))["category"]
+            c["forecast_options"] = options[cid]
+        for metric in ("revenue", "net_profit"):
+            recent = histories[cid, metric][:periods]
+            c[metric] = float(sum(p["value"] for p in recent)) if recent else None
+        revenue = {
+            (p["observed_on"].year, p["observed_on"].month): float(p["value"])
+            for p in histories[cid, "revenue"]
+        }
+        c["risk"] = category(volatility(revenue, annual=config.IS_LIVE))
     return {"items": items, "total": total, "page": page, "size": size}
 
 
