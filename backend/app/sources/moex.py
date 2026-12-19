@@ -1,4 +1,5 @@
 import os
+import re
 import ssl
 from datetime import date, timedelta
 from time import sleep
@@ -40,12 +41,41 @@ def pages(client, path, name, params):
             return
 
 
-def fetch(start: date, end: date, last: dict[str, date], companies: list[dict]):
+def tls_context():
     context = ssl.create_default_context()
     if bundle := os.getenv("MOEX_CA_FILE"):
         context.load_verify_locations(bundle)
+    return context
+
+
+def discover_issuers() -> list[dict]:
+    """Match active ruble shares on the main board to their Russian issuer INN."""
+    with httpx.Client(verify=tls_context(), timeout=35, follow_redirects=False) as client:
+        board = rows(get(client, "/engines/stock/markets/shares/boards/TQBR/securities.json",
+                         {"iss.only": "securities"}), "securities")
+        instruments = {row["SECID"]: row for row in board
+                       if row["STATUS"] == "A" and row["CURRENCYID"] in ("SUR", "RUB")}
+        directory = pages(client, "/securities.json", "securities", {
+            "iss.only": "securities", "group_by": "group", "group_by_filter": "stock_shares", "is_trading": 1,
+        })
+        matches = []
+        for row in directory:
+            instrument = instruments.get(row["secid"])
+            inn, name = str(row["emitent_inn"] or ""), (row["emitent_title"] or "").strip()
+            if (instrument and row["group"] == "stock_shares" and row["isin"] == instrument["ISIN"]
+                    and re.fullmatch(r"[0-9]{10}", inn) and name):
+                matches.append((instrument["SECTYPE"] != "1", row["secid"], inn, name))
+    issuers = {}
+    for _, ticker, inn, name in sorted(matches):
+        issuers.setdefault(inn, {"inn": inn, "company_name": name, "ticker": ticker})
+    if not issuers:
+        raise ValueError("Справочник MOEX не вернул подтверждённых эмитентов")
+    return list(issuers.values())
+
+
+def fetch(start: date, end: date, last: dict[str, date], companies: list[dict]):
     observations, instruments, notes = [], [], []
-    with httpx.Client(verify=context, timeout=35, follow_redirects=False) as client:
+    with httpx.Client(verify=tls_context(), timeout=35, follow_redirects=False) as client:
         for company in companies:
             ticker, inn = company["ticker"], company["inn"]
             if not ticker:
