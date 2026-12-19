@@ -7,7 +7,10 @@ import { api, Company, Comparison, Forecast, ForecastRecord, isFreshForecast, Pu
 const BLUE = "#4269e1";
 const INK = "#182230";
 const MUTED = "#5e7088";
-const METRICS: Record<string, string> = { revenue: "Выручка", net_profit: "Чистая прибыль", assets: "Активы", cash_flow: "Денежный поток" };
+const METRICS: Record<string, string> = { revenue: "Выручка", net_profit: "Чистая прибыль", assets: "Активы", cash_flow: "Денежный поток", equity: "Капитал и резервы",
+  cost_of_sales: "Себестоимость продаж", operating_profit: "Прибыль от продаж",
+  cash_operating: "Денежный поток от текущих операций", cash_investing: "Денежный поток от инвестиционных операций",
+  cash_financing: "Денежный поток от финансовых операций" };
 const HORIZONS: Record<string, string> = { month: "Месяц", quarter: "Квартал", year: "Год" };
 const TABS = ["Лента", "Избранное", "Сравнение", "Профиль"] as const;
 type Tab = typeof TABS[number];
@@ -207,7 +210,7 @@ function Workspace({ session, onExit }: { session: Session; onExit: () => void }
       <TextInput accessibilityLabel="Поиск компаний" value={search} onChangeText={setSearch} placeholder="Поиск компаний" style={s.input} />
       {entries.length ? entries.map(item => <Card title={item.company_name} key={item.forecast_id}>
         <Text style={s.muted}>{[item.ticker, item.industry].filter(Boolean).join(" · ")}</Text>
-        <Text>Прогноз выручки на год {money(item.forecast_year)}</Text>
+        <Text>{METRICS[item.metric_code ?? "revenue"] ?? item.metric_code} · годовой прогноз {money(item.forecast_year)}</Text>
         <View style={s.row}><Button label="Компания" onPress={() => openCompany(item.company_id)} disabled={busy} />
           <Button label="Прогноз" primary onPress={() => openForecast(item.forecast_id)} disabled={busy} /></View>
         {favorite(item.company_id)}
